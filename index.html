@@ -1,0 +1,527 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Job Market &amp; Skills Analysis — Prototype</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif;
+      background: #f5f5f7;
+      color: #1d1d1f;
+      line-height: 1.6;
+      padding: 20px;
+    }
+    #app { max-width: 960px; margin: 0 auto; }
+    .hidden { display: none !important; }
+
+    /* Navigation Tabs */
+    .nav-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 20px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid #d2d2d7;
+    }
+    .nav-tab {
+      padding: 9px 18px;
+      border-radius: 10px;
+      cursor: pointer;
+      color: #6e6e73;
+      background: #fff;
+      border: 1px solid #d2d2d7;
+      font-weight: 500;
+      font-size: 14px;
+      transition: all 0.2s;
+      touch-action: manipulation;
+    }
+    .nav-tab:hover { background: #e8e8ed; color: #1d1d1f; }
+    .nav-tab.active { background: #1d1d1f; color: #fff; border-color: #1d1d1f; }
+
+    /* Cards & Layout */
+    .card {
+      border: 1px solid #d2d2d7;
+      border-radius: 12px;
+      padding: 20px;
+      background: #fff;
+      margin-bottom: 14px;
+    }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+    .dashboard-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 20px; }
+
+    /* Hero & Stats */
+    .hero { text-align: center; padding: 36px 20px; }
+    .hero h1 { font-size: 28px; font-weight: 700; margin-bottom: 8px; }
+    .hero p { color: #6e6e73; font-size: 15px; max-width: 650px; margin: 0 auto; }
+    .stat-box { text-align: center; padding: 18px; }
+    .stat-value { font-size: 30px; font-weight: 700; color: #0071e3; }
+    .stat-label { font-size: 13px; color: #6e6e73; margin-top: 4px; font-weight: 500; }
+
+    /* Feature Cards on Home */
+    .feature-card {
+      cursor: pointer;
+      transition: transform 0.15s, border-color 0.15s;
+      touch-action: manipulation;
+    }
+    .feature-card:hover { transform: translateY(-2px); border-color: #0071e3; }
+    .feature-badge {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 600;
+      padding: 3px 8px;
+      border-radius: 6px;
+      background: #e8f4fd;
+      color: #0071e3;
+      margin-bottom: 8px;
+    }
+
+    /* Controls & Skill Bars */
+    .control-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 16px; }
+    .level-select {
+      padding: 9px 14px;
+      border-radius: 8px;
+      border: 1px solid #d2d2d7;
+      background: #fff;
+      color: #1d1d1f;
+      font: inherit;
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+      min-width: 0;
+      width: 100%;
+      max-width: 300px;
+      touch-action: manipulation;
+    }
+    .compare-select { max-width: 100%; }
+    .skill-row { margin: 12px 0; }
+    .skill-header { display: flex; justify-content: space-between; align-items: center; font-size: 14px; margin-bottom: 5px; gap: 8px; }
+    .skill-bar { height: 18px; background: #f5f5f7; border-radius: 9px; overflow: hidden; }
+    .skill-fill { height: 100%; background: #0071e3; border-radius: 9px; transition: width 0.4s ease; }
+
+    /* Priority Pills */
+    .pill-must {
+      display: inline-block;
+      font-size: 11px;
+      padding: 2px 8px;
+      border-radius: 10px;
+      background: #e6f7ed;
+      color: #1e7e34;
+      font-weight: 600;
+      margin-left: 6px;
+      white-space: nowrap;
+    }
+    .pill-nice {
+      display: inline-block;
+      font-size: 11px;
+      padding: 2px 8px;
+      border-radius: 10px;
+      background: #fff4e5;
+      color: #b25e09;
+      font-weight: 600;
+      margin-left: 6px;
+      white-space: nowrap;
+    }
+
+    /* Tables & Clusters */
+    #comparison-output { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+    table { width: 100%; border-collapse: collapse; font-size: 14px; min-width: 520px; }
+    th, td { padding: 11px 12px; text-align: left; border-bottom: 1px solid #e5e5ea; }
+    th { color: #6e6e73; font-weight: 600; background: #fafafa; }
+
+    .cluster-card {
+      border-left: 4px solid #0071e3;
+      padding: 16px;
+      margin-bottom: 12px;
+      background: #fafafa;
+      border-radius: 0 10px 10px 0;
+      border-top: 1px solid #e5e5ea;
+      border-right: 1px solid #e5e5ea;
+      border-bottom: 1px solid #e5e5ea;
+    }
+    .cluster-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 8px;
+    }
+    .tag {
+      display: inline-block;
+      padding: 4px 10px;
+      border-radius: 6px;
+      background: #e8f4fd;
+      color: #0071e3;
+      font-size: 12px;
+      margin: 3px 3px 3px 0;
+      font-weight: 500;
+    }
+    .hybrid-box {
+      margin-top: 10px;
+      padding: 8px 12px;
+      background: #fff;
+      border: 1px dashed #0071e3;
+      border-radius: 8px;
+      font-size: 13px;
+    }
+    .sub-note { font-size: 13px; color: #6e6e73; margin-bottom: 14px; }
+
+    @media (max-width: 700px) {
+      body { padding: 12px; }
+      .grid-2, .grid-3, .dashboard-grid { grid-template-columns: 1fr; }
+      .hero { padding: 24px 12px; }
+      .hero h1 { font-size: 22px; }
+      .nav-tab { flex: 1 1 auto; text-align: center; padding: 9px 12px; font-size: 13px; }
+    }
+  </style>
+</head>
+<body>
+
+<div id="app">
+  <!-- Top Navigation (Aligned with the 3 Functional Requirements) -->
+  <div class="nav-tabs">
+    <div class="nav-tab active" id="tab-home" onclick="switchView('home')">Overview</div>
+    <div class="nav-tab" id="tab-dashboard" onclick="switchView('dashboard')">1. Skills Dashboard</div>
+    <div class="nav-tab" id="tab-compare" onclick="switchView('compare')">2. Path Comparison</div>
+    <div class="nav-tab" id="tab-clusters" onclick="switchView('clusters')">3. K-Means Clustering</div>
+  </div>
+
+  <!-- 0. OVERVIEW / HOME VIEW -->
+  <div id="view-home">
+    <div class="card hero">
+      <h1>Job Market &amp; Skills Analysis System</h1>
+      <p>Interactive decision-support prototype analyzing real IT job postings to identify in-demand skills, compare career paths, and discover hybrid roles.</p>
+    </div>
+
+    <div class="dashboard-grid">
+      <div class="card stat-box">
+        <div class="stat-value">12,400</div>
+        <div class="stat-label">Analyzed Job Postings</div>
+      </div>
+      <div class="card stat-box">
+        <div class="stat-value">6</div>
+        <div class="stat-label">IT Career Paths</div>
+      </div>
+      <div class="card stat-box">
+        <div class="stat-value">42</div>
+        <div class="stat-label">Normalized Skills</div>
+      </div>
+      <div class="card stat-box">
+        <div class="stat-value">5</div>
+        <div class="stat-label">K-Means Clusters</div>
+      </div>
+    </div>
+
+    <div class="grid-3">
+      <div class="card feature-card" onclick="switchView('dashboard')">
+        <span class="feature-badge">FR-1</span>
+        <h3 style="margin-bottom: 6px;">Career Path Skills Dashboard</h3>
+        <p style="font-size: 13px; color: #6e6e73;">View ranked in-demand technical skills, occurrence frequencies, and demand proportions for each IT track.</p>
+      </div>
+      <div class="card feature-card" onclick="switchView('compare')">
+        <span class="feature-badge">FR-2</span>
+        <h3 style="margin-bottom: 6px;">Cross-Career Path Comparison</h3>
+        <p style="font-size: 13px; color: #6e6e73;">Compare two career tracks side-by-side to distinguish shared foundational skills from role-specific tools.</p>
+      </div>
+      <div class="card feature-card" onclick="switchView('clusters')">
+        <span class="feature-badge">FR-3</span>
+        <h3 style="margin-bottom: 6px;">Unsupervised K-Means Job Clustering</h3>
+        <p style="font-size: 13px; color: #6e6e73;">Group job listings by binary skill vectors (1/0) to uncover natural skill clusters and hybrid roles.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- 1. INTERACTIVE CAREER PATH SKILLS DASHBOARD (FR-1) -->
+  <div id="view-dashboard" class="hidden">
+    <div class="card">
+      <h2 style="margin-bottom: 4px;">Career Path Skills Dashboard</h2>
+      <p class="sub-note">Select a predefined IT career path to inspect normalized skill frequencies and demand proportions (Must-Have vs. Nice-to-Have).</p>
+      <div class="control-row">
+        <label for="track-select" style="font-weight: 600; font-size: 14px;">Select Career Path:</label>
+        <select class="level-select" id="track-select" onchange="renderTrackDashboard()"></select>
+        <span id="track-postings-badge" style="font-size: 13px; color: #0071e3; font-weight: 600;"></span>
+      </div>
+      <div id="track-skills-list"></div>
+    </div>
+  </div>
+
+  <!-- 2. CROSS-CAREER PATH SKILL COMPARISON (FR-2) -->
+  <div id="view-compare" class="hidden">
+    <div class="card">
+      <h2 style="margin-bottom: 4px;">Cross-Career Path Comparison</h2>
+      <p class="sub-note">Side-by-side comparative analytics highlighting overlapping core competencies versus track-specific technical skills.</p>
+      <div class="grid-2" style="margin-bottom: 16px;">
+        <div>
+          <label for="compare-a" style="display:block; font-size:13px; font-weight:600; margin-bottom:4px;">First Career Path:</label>
+          <select class="level-select compare-select" id="compare-a" onchange="renderComparison()"></select>
+        </div>
+        <div>
+          <label for="compare-b" style="display:block; font-size:13px; font-weight:600; margin-bottom:4px;">Second Career Path:</label>
+          <select class="level-select compare-select" id="compare-b" onchange="renderComparison()"></select>
+        </div>
+      </div>
+      <div id="comparison-output"></div>
+    </div>
+  </div>
+
+  <!-- 3. UNSUPERVISED K-MEANS JOB CLUSTERING (FR-3) -->
+  <div id="view-clusters" class="hidden">
+    <div class="card">
+      <h2 style="margin-bottom: 4px;">Unsupervised K-Means Job Clustering</h2>
+      <p class="sub-note">Job postings partitioned into K = 5 clusters purely by binary skill-vector similarity, revealing emerging hybrid roles.</p>
+      <div id="clusters-output"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+// =========================================================================
+// Project Data (Easily editable by any team member)
+// =========================================================================
+const MARKET_DATA = {
+  tracks: [
+    {
+      id: "swe",
+      name: "Software Engineering",
+      totalPostings: 3200,
+      skills: [
+        { name: "Git", pct: 89 },
+        { name: "SQL", pct: 84 },
+        { name: "JavaScript", pct: 81 },
+        { name: "Python", pct: 76 },
+        { name: "Docker", pct: 68 },
+        { name: "REST APIs", pct: 64 }
+      ]
+    },
+    {
+      id: "ds",
+      name: "Data Science",
+      totalPostings: 2450,
+      skills: [
+        { name: "Python", pct: 94 },
+        { name: "SQL", pct: 88 },
+        { name: "Machine Learning", pct: 83 },
+        { name: "Statistics", pct: 79 },
+        { name: "Pandas", pct: 74 },
+        { name: "Power BI", pct: 62 }
+      ]
+    },
+    {
+      id: "cyber",
+      name: "Cybersecurity",
+      totalPostings: 2100,
+      skills: [
+        { name: "Linux", pct: 91 },
+        { name: "Networking", pct: 87 },
+        { name: "SIEM", pct: 80 },
+        { name: "Risk Assessment", pct: 76 },
+        { name: "Python", pct: 65 },
+        { name: "Cloud Security", pct: 61 }
+      ]
+    },
+    {
+      id: "cloud",
+      name: "Cloud Computing & DevOps",
+      totalPostings: 1850,
+      skills: [
+        { name: "Linux", pct: 89 },
+        { name: "Docker", pct: 86 },
+        { name: "AWS", pct: 84 },
+        { name: "Kubernetes", pct: 77 },
+        { name: "CI/CD", pct: 73 },
+        { name: "Terraform", pct: 66 }
+      ]
+    },
+    {
+      id: "ai",
+      name: "Artificial Intelligence",
+      totalPostings: 1500,
+      skills: [
+        { name: "Python", pct: 96 },
+        { name: "PyTorch / TensorFlow", pct: 85 },
+        { name: "Machine Learning", pct: 84 },
+        { name: "NLP", pct: 75 },
+        { name: "Docker", pct: 64 },
+        { name: "SQL", pct: 60 }
+      ]
+    },
+    {
+      id: "web",
+      name: "Web & Full-Stack Development",
+      totalPostings: 1300,
+      skills: [
+        { name: "JavaScript", pct: 93 },
+        { name: "HTML5 / CSS3", pct: 90 },
+        { name: "React", pct: 82 },
+        { name: "Git", pct: 80 },
+        { name: "Node.js", pct: 75 },
+        { name: "SQL", pct: 70 }
+      ]
+    }
+  ],
+  clusters: [
+    {
+      color: "#0071e3",
+      title: "Cluster 1: Enterprise Application & Web Systems",
+      share: "28%",
+      skills: ["JavaScript", "Git", "SQL", "React", "Node.js", "REST APIs"],
+      hybrid: "Full-Stack Cloud Developer"
+    },
+    {
+      color: "#34c759",
+      title: "Cluster 2: Data Analytics & Predictive Modeling",
+      share: "24%",
+      skills: ["Python", "SQL", "Pandas", "Machine Learning", "Statistics", "Power BI"],
+      hybrid: "Full-Stack Data Engineer"
+    },
+    {
+      color: "#af52de",
+      title: "Cluster 3: AI Production & Cloud Infrastructure (Hybrid)",
+      share: "18%",
+      skills: ["Python", "Docker", "Kubernetes", "AWS", "PyTorch", "CI/CD"],
+      hybrid: "MLOps Engineer / AI Infrastructure Specialist"
+    },
+    {
+      color: "#ff3b30",
+      title: "Cluster 4: Network Defense & Security Operations",
+      share: "17%",
+      skills: ["Linux", "Networking", "SIEM", "Risk Assessment", "Firewalls"],
+      hybrid: "Cloud Security Analyst (SecOps)"
+    },
+    {
+      color: "#ff9500",
+      title: "Cluster 5: Automated Cloud & Platform Engineering",
+      share: "13%",
+      skills: ["Linux", "Docker", "Terraform", "AWS", "Git", "Python"],
+      hybrid: "DevSecOps / Platform Engineer"
+    }
+  ]
+};
+
+// =========================================================================
+// Rendering Functions
+// =========================================================================
+function switchView(viewName) {
+  ["home", "dashboard", "compare", "clusters"].forEach(v => {
+    document.getElementById("view-" + v).classList.toggle("hidden", v !== viewName);
+    document.getElementById("tab-" + v).classList.toggle("active", v === viewName);
+  });
+  if (viewName === "dashboard") renderTrackDashboard();
+  if (viewName === "compare") renderComparison();
+  if (viewName === "clusters") renderClusters();
+}
+
+function populateSelects() {
+  const optionsHtml = MARKET_DATA.tracks
+    .map(tr => `<option value="${tr.id}">${tr.name}</option>`)
+    .join("");
+
+  document.getElementById("track-select").innerHTML = optionsHtml;
+  document.getElementById("compare-a").innerHTML = optionsHtml;
+  document.getElementById("compare-b").innerHTML = optionsHtml;
+
+  document.getElementById("track-select").value = "swe";
+  document.getElementById("compare-a").value = "swe";
+  document.getElementById("compare-b").value = "ds";
+}
+
+function renderTrackDashboard() {
+  const selectedId = document.getElementById("track-select").value;
+  const track = MARKET_DATA.tracks.find(tr => tr.id === selectedId);
+
+  document.getElementById("track-postings-badge").textContent =
+    `${track.totalPostings.toLocaleString('en-US')} job postings analyzed`;
+
+  document.getElementById("track-skills-list").innerHTML = track.skills.map(s => {
+    const freqCount = Math.round((s.pct / 100) * track.totalPostings).toLocaleString('en-US');
+    const isMust = s.pct >= 75;
+    const badge = isMust
+      ? `<span class="pill-must">Must-Have (≥75%)</span>`
+      : `<span class="pill-nice">Nice-to-Have (<75%)</span>`;
+
+    return `
+      <div class="skill-row">
+        <div class="skill-header">
+          <div><strong>${s.name}</strong> ${badge}</div>
+          <div style="color:#6e6e73;"><strong>${s.pct}%</strong> (${freqCount})</div>
+        </div>
+        <div class="skill-bar">
+          <div class="skill-fill" style="width:${s.pct}%; background:${isMust ? '#0071e3' : '#5ac8fa'};"></div>
+        </div>
+      </div>
+    `;
+  }).join("");
+}
+
+function renderComparison() {
+  const trackA = MARKET_DATA.tracks.find(tr => tr.id === document.getElementById("compare-a").value);
+  const trackB = MARKET_DATA.tracks.find(tr => tr.id === document.getElementById("compare-b").value);
+
+  const mapA = Object.fromEntries(trackA.skills.map(s => [s.name, s.pct]));
+  const mapB = Object.fromEntries(trackB.skills.map(s => [s.name, s.pct]));
+  const allSkills = [...new Set([...Object.keys(mapA), ...Object.keys(mapB)])];
+
+  const shared = allSkills.filter(s => mapA[s] && mapB[s]);
+  const specific = allSkills.filter(s => !(mapA[s] && mapB[s]));
+  const ordered = [...shared, ...specific];
+
+  document.getElementById("comparison-output").innerHTML = `
+    <table>
+      <thead>
+        <tr>
+          <th>Normalized Skill</th>
+          <th>${trackA.name}</th>
+          <th>${trackB.name}</th>
+          <th>Comparison Status</th>
+        </tr>
+      </thead>
+      <tbody>
+        ${ordered.map(skill => {
+          const valA = mapA[skill];
+          const valB = mapB[skill];
+          const isShared = valA && valB;
+          const statusHtml = isShared
+            ? `<span class="pill-must">Shared Core Skill</span>`
+            : `<span class="pill-nice">Specific to ${valA ? trackA.name : trackB.name}</span>`;
+
+          return `
+            <tr>
+              <td><strong>${skill}</strong></td>
+              <td>${valA ? valA + "%" : "—"}</td>
+              <td>${valB ? valB + "%" : "—"}</td>
+              <td>${statusHtml}</td>
+            </tr>
+          `;
+        }).join("")}
+      </tbody>
+    </table>
+  `;
+}
+
+function renderClusters() {
+  document.getElementById("clusters-output").innerHTML = MARKET_DATA.clusters.map(c => `
+    <div class="cluster-card" style="border-color: ${c.color};">
+      <div class="cluster-header">
+        <h3>${c.title}</h3>
+        <span style="font-weight:700; color:${c.color}; font-size:14px;">${c.share} Analyzed Job Postings</span>
+      </div>
+      <div style="font-size:13px; color:#6e6e73; margin-bottom:6px;">Dominant Cluster Skill Vector:</div>
+      <div>
+        ${c.skills.map(sk => `<span class="tag">${sk}</span>`).join("")}
+      </div>
+      <div class="hybrid-box">
+        <strong>Emerging Hybrid Roles Discovered:</strong> ${c.hybrid}
+      </div>
+    </div>
+  `).join("");
+}
+
+// Initialize
+populateSelects();
+</script>
+
+</body>
+</html>
